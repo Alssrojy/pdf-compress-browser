@@ -517,7 +517,8 @@ function fillForm() {
   $('rotateDeg').value = rotKeys.length ? String(ed.rotate[String(rotKeys[0])]) : '90';
   $('cropBox').checked = !!ed.crop;
   $('quality').value = String(S.qualityLevel != null ? Math.max(0, Math.min(3, S.qualityLevel)) : 3);
-  $('target').value = S.targetMb != null ? String(Math.round(Number(S.targetMb) * 100) / 100) : '100';
+  const defTarget = S.size ? (S.size * 0.75) / 1048576 : 100;
+  $('target').value = S.targetMb != null ? String(Math.round(Number(S.targetMb) * 100) / 100) : String(Math.round(defTarget * 100) / 100);
   show('editPanel', false);
   $('editToggle').setAttribute('aria-expanded', 'false');
   $('editToggle').textContent = 'خيارات التحرير قبل الضغط ▾';
@@ -673,10 +674,12 @@ function render() {
         : (r.qualityNote || '');
       show('resNote', !!rn.textContent);
       $('resName').textContent = 'اسم الملف: ' + (r.downloadName || 'ملف_مضغوط.pdf');
+      const nameInput = $('outName');
+      if (nameInput) { nameInput.value = outName || (r.downloadName || 'ملف_مضغوط.pdf'); }
       const dl = outUrl || '#';
       if ($('dlLink').getAttribute('href') !== dl) { $('dlLink').setAttribute('href', dl); $('pvLink').setAttribute('href', dl); }
       show('result', true);
-      show('shareBtn', !!navigator.share);
+      show('shareBtn', true);
     }
   }
   paintBg();
@@ -1366,7 +1369,7 @@ async function pickFile(f) {
     id, filename: f.name, size: f.size, lastModified: f.lastModified || 0, pagesTotal: 0,
     inventory: null, status: 'opening', job: null,
     progress: { percent: 0, stage: 'تحليل الملف', detail: 'نقرأ الملف ونعدّ الصفحات والصور…', done: 0, total: 0, estSize: null, attempt: 0 },
-    result: null, error: null, answer: null, targetMb: 100,
+    result: null, error: null, answer: null, targetMb: (f.size * 0.75) / 1048576,
     edits: { exclude: [], rotate: {}, crop: false }, qualityLevel: 3,
     createdAt: Date.now(), srcBlob: f, hasOutput: false, storageWarn: false,
     minSize: 0, consentSize: 0, allowLowerAvail: false,
@@ -1417,6 +1420,23 @@ async function pickFile(f) {
 }
 
 // ------------------------------------------------------------------ events
+function isMobileDevice() {
+  return /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+}
+
+function updateShareModalLinks(name) {
+  const text = encodeURIComponent('ملف PDF مضغوط: ' + name);
+  const wa = $('shWhatsApp'), tg = $('shTelegram'), tw = $('shTwitter'), fb = $('shFacebook'), em = $('shEmail');
+  if (wa) wa.href = 'https://wa.me/?text=' + text;
+  if (tg) tg.href = 'https://t.me/share/url?text=' + text;
+  if (tw) tw.href = 'https://twitter.com/intent/tweet?text=' + text;
+  if (fb) fb.href = 'https://www.facebook.com/sharer/sharer.php?quote=' + text;
+  if (em) em.href = 'mailto:?subject=' + encodeURIComponent('ملف PDF مضغوط') + '&body=' + text;
+}
+
+function openShareModal() { show('shareModal', true); }
+function closeShareModal() { show('shareModal', false); }
+
 async function shareFile(ev) {
   if (ev && ev.preventDefault) ev.preventDefault();
   if (!S || S.status !== 'done' || !outUrl) return;
@@ -1427,15 +1447,13 @@ async function shareFile(ev) {
   if (!blob) return;
   const name = outName || (S.result && S.result.downloadName) || 'ملف_مضغوط.pdf';
   const file = new File([blob], name, { type: 'application/pdf' });
-  const canShare = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
-  if (!canShare) {
-    // Fallback: download instead
-    const a = document.createElement('a');
-    a.href = outUrl; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    return;
+  const canShareFiles = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
+  if (canShareFiles && isMobileDevice()) {
+    try { await navigator.share({ files: [file], title: name, text: 'ملف PDF مضغوط' }); return; }
+    catch (e) { /* cancelled or failed; fall through to modal */ }
   }
-  try { await navigator.share({ files: [file], title: name, text: 'ملف PDF مضغوط' }); }
-  catch (e) { /* user cancelled or error; ignore */ }
+  updateShareModalLinks(name);
+  openShareModal();
 }
 
 function grabFile(kind, ev) {
@@ -1513,6 +1531,33 @@ function bind() {
   $('dlLink').addEventListener('click', (e) => grabFile('download', e));
   $('pvLink').addEventListener('click', (e) => grabFile('preview', e));
   $('shareBtn').addEventListener('click', (e) => shareFile(e));
+  const outNameInput = $('outName');
+  if (outNameInput) {
+    outNameInput.addEventListener('input', () => {
+      let v = outNameInput.value.trim();
+      if (!v) return;
+      if (!/\.pdf$/i.test(v)) v = v + '.pdf';
+      outName = v;
+      if (S && S.result) S.result.downloadName = v;
+      $('resName').textContent = 'اسم الملف: ' + v;
+      persist(false);
+    });
+  }
+  const shDownload = $('shDownload');
+  if (shDownload) {
+    shDownload.addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = outUrl;
+      a.download = outName || (S && S.result && S.result.downloadName) || 'ملف_مضغوط.pdf';
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+  }
+  const shareModal = $('shareModal');
+  if (shareModal) {
+    shareModal.addEventListener('click', (e) => { if (e.target === shareModal) closeShareModal(); });
+  }
+  const shareModalClose = $('shareModalClose');
+  if (shareModalClose) shareModalClose.addEventListener('click', closeShareModal);
 
   window.addEventListener('beforeunload', (e) => {
     if (S && S.status === 'running') { e.preventDefault(); e.returnValue = ''; }
@@ -1535,7 +1580,7 @@ async function restoreSession() {
     id: meta.id, filename: meta.filename, size: meta.size, lastModified: meta.lastModified || 0,
     pagesTotal: meta.pagesTotal || 0, inventory: meta.inventory || null, status: meta.status || 'ready',
     job: meta.job || null, progress: meta.progress || {}, result: meta.result || null, error: meta.error || null,
-    answer: meta.answer != null ? meta.answer : null, targetMb: meta.targetMb != null ? meta.targetMb : 100,
+    answer: meta.answer != null ? meta.answer : null, targetMb: meta.targetMb != null ? meta.targetMb : (meta.size ? (meta.size * 0.75) / 1048576 : 100),
     edits: meta.edits || { exclude: [], rotate: {}, crop: false }, qualityLevel: meta.qualityLevel != null ? meta.qualityLevel : 3,
     createdAt: meta.createdAt || Date.now(), srcBlob: null, hasOutput: !!meta.resultHasOutput, storageWarn: false,
     minSize: meta.minSize || 0, consentSize: meta.consentSize || 0, allowLowerAvail: !!meta.allowLowerAvail,
