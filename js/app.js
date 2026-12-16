@@ -1457,8 +1457,8 @@ function updateShareModalLinks(name, hosted) {
     tg.href = 'https://t.me/share/url?url=' + encodeURIComponent(link || '') + '&text=' + text;
     tg.onclick = (e) => {
       e.preventDefault();
-      const appUrl = 'tg://msg_url?' + (link ? ('url=' + encodeURIComponent(link)) : ('text=' + text));
-      const webUrl = 'https://t.me/share/url?' + (link ? ('url=' + encodeURIComponent(link)) : ('text=' + text));
+      const appUrl = 'tg://msg_url?text=' + text;
+      const webUrl = 'https://t.me/share/url?' + (link ? ('url=' + encodeURIComponent(link) + '&') : '') + 'text=' + text;
       try { window.location.href = appUrl; } catch (err) { window.open(webUrl, '_blank', 'noopener'); return; }
       setTimeout(() => {
         if (document.visibilityState === 'visible') window.open(webUrl, '_blank', 'noopener');
