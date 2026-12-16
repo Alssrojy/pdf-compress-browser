@@ -1428,7 +1428,18 @@ function updateShareModalLinks(name) {
   const text = encodeURIComponent('ملف PDF مضغوط: ' + name);
   const wa = $('shWhatsApp'), tg = $('shTelegram'), tw = $('shTwitter'), fb = $('shFacebook'), em = $('shEmail');
   if (wa) wa.href = 'https://wa.me/?text=' + text;
-  if (tg) tg.href = 'https://t.me/share/url?text=' + text;
+  if (tg) {
+    tg.href = 'https://t.me/share/url?text=' + text;
+    tg.onclick = (e) => {
+      e.preventDefault();
+      const appUrl = 'tg://msg_url?text=' + text;
+      const webUrl = 'https://t.me/share/url?text=' + text;
+      try { window.location.href = appUrl; } catch (err) { window.open(webUrl, '_blank', 'noopener'); return; }
+      setTimeout(() => {
+        if (document.visibilityState === 'visible') window.open(webUrl, '_blank', 'noopener');
+      }, 700);
+    };
+  }
   if (tw) tw.href = 'https://twitter.com/intent/tweet?text=' + text;
   if (fb) fb.href = 'https://www.facebook.com/sharer/sharer.php?quote=' + text;
   if (em) em.href = 'mailto:?subject=' + encodeURIComponent('ملف PDF مضغوط') + '&body=' + text;
