@@ -43,6 +43,11 @@
       --shadow:0 10px 30px rgba(0,0,0,.35);
     }
   }
+  @font-face{
+    font-family:"FS Diwany";
+    src:url("fonts/fs-diwany.ttf") format("truetype");
+    font-weight:400; font-style:normal; font-display:swap;
+  }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   body{
@@ -55,10 +60,10 @@
   .wrap{width:100%; max-width:760px; margin:0 auto; padding:0 20px}
   header{padding:20px 0}
   .top{display:flex; align-items:center; justify-content:space-between; gap:12px}
-  .brand{font-size:20px; font-weight:700; margin:0}
+  .brand{font-size:20px; font-weight:700; margin:0; font-family:"FS Diwany","IBM Plex Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif}
   .tag{font-size:13px; color:var(--muted)}
   main{flex:1; padding:8px 0 40px}
-  h1{font-size:clamp(26px,5vw,40px); line-height:1.35; text-align:center; margin:8px 0 12px}
+  h1{font-size:clamp(26px,5vw,40px); line-height:1.35; text-align:center; margin:8px 0 12px; font-family:"FS Diwany","IBM Plex Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif}
   .lede{text-align:center; color:var(--muted); margin:0 auto 28px; max-width:560px}
   .hide{display:none !important}
 
@@ -203,7 +208,7 @@
 
 <header>
   <div class="wrap top">
-    <p class="brand"><img src="logo.png" alt="" width="30" height="30" style="vertical-align:middle;border-radius:8px;margin-inline-end:8px">السَّروجي</p>
+    <p class="brand"><img src="logo.png" alt="السَّروجي" height="40" style="vertical-align:middle;border-radius:8px;margin-inline-end:8px;width:auto;max-width:120px">السَّروجي</p>
     <span class="tag">رفيقك الذكي في ضغط ملفاتك</span>
   </div>
 </header>
