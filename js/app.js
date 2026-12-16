@@ -31,7 +31,6 @@ let pdfProxyKey = null;
 let outUrl = null;
 let outName = '';
 let outBlob = null;
-let shareUrl = null;   // hosted link for sharing via Telegram/WhatsApp (no download)
 let pool = null;
 let memUnits = new Map();  // fallback store when IndexedDB quota fails
 let pilotMemo = new Map(); // ckey -> size
@@ -703,7 +702,7 @@ function humanError(e) {
 
 function resetOutput() {
   if (outUrl) { try { URL.revokeObjectURL(outUrl); } catch (e) { /* ignore */ } }
-  outUrl = null; outName = ''; outBlob = null; shareUrl = null;
+  outUrl = null; outName = ''; outBlob = null;
   if (S) { S.hasOutput = false; S.result = null; }
 }
 async function clearOutput() {
@@ -719,7 +718,7 @@ async function removeSession() {
   running = false;
   destroyPdfProxy();
   if (outUrl) { try { URL.revokeObjectURL(outUrl); } catch (e) { /* ignore */ } }
-  outUrl = null; outName = ''; outBlob = null; shareUrl = null;
+  outUrl = null; outName = ''; outBlob = null;
   if (id) {
     try { await store.deleteSession(id); } catch (e) { /* ignore */ }
     try { await store.metaDelete(); } catch (e) { /* ignore */ }
@@ -1425,49 +1424,25 @@ function isMobileDevice() {
   return /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 }
 
-async function ensureShareUrl() {
-  if (shareUrl) return shareUrl;
-  if (!outBlob && outUrl) {
-    try { const r = await fetch(outUrl); outBlob = await r.blob(); } catch (e) { outBlob = null; }
-  }
-  if (!outBlob) return null;
-  const name = outName || (S && S.result && S.result.downloadName) || 'ملف_مضغوط.pdf';
-  try {
-    const res = await fetch('/api/share', {
-      method: 'POST',
-      body: outBlob,
-      headers: { 'X-Filename': name, 'Content-Type': 'application/pdf' },
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (data && data.url) {
-      shareUrl = (data.url.startsWith('http') ? data.url : (location.origin + data.url));
-      return shareUrl;
-    }
-  } catch (e) { /* ignore */ }
-  return null;
-}
-
-function updateShareModalLinks(name, hosted) {
-  const link = hosted || '';
-  const text = encodeURIComponent('ملف PDF مضغوط: ' + name + (link ? ' ' + link : ''));
+function updateShareModalLinks(name) {
+  const text = encodeURIComponent('ملف PDF مضغوط: ' + name);
   const wa = $('shWhatsApp'), tg = $('shTelegram'), tw = $('shTwitter'), fb = $('shFacebook'), em = $('shEmail');
-  if (wa) wa.href = link ? ('https://wa.me/?text=' + encodeURIComponent(link)) : ('https://wa.me/?text=' + text);
+  if (wa) wa.href = 'https://wa.me/?text=' + text;
   if (tg) {
-    tg.href = 'https://t.me/share/url?url=' + encodeURIComponent(link || '') + '&text=' + text;
+    tg.href = 'https://t.me/share/url?text=' + text;
     tg.onclick = (e) => {
       e.preventDefault();
       const appUrl = 'tg://msg_url?text=' + text;
-      const webUrl = 'https://t.me/share/url?' + (link ? ('url=' + encodeURIComponent(link) + '&') : '') + 'text=' + text;
+      const webUrl = 'https://t.me/share/url?text=' + text;
       try { window.location.href = appUrl; } catch (err) { window.open(webUrl, '_blank', 'noopener'); return; }
       setTimeout(() => {
         if (document.visibilityState === 'visible') window.open(webUrl, '_blank', 'noopener');
       }, 700);
     };
   }
-  if (tw) tw.href = 'https://twitter.com/intent/tweet?' + (link ? ('url=' + encodeURIComponent(link)) : ('text=' + text));
-  if (fb) fb.href = 'https://www.facebook.com/sharer/sharer.php?' + (link ? ('u=' + encodeURIComponent(link)) : ('quote=' + text));
-  if (em) em.href = 'mailto:?subject=' + encodeURIComponent('ملف PDF مضغوط') + '&body=' + (link ? encodeURIComponent(link) : text);
+  if (tw) tw.href = 'https://twitter.com/intent/tweet?text=' + text;
+  if (fb) fb.href = 'https://www.facebook.com/sharer/sharer.php?quote=' + text;
+  if (em) em.href = 'mailto:?subject=' + encodeURIComponent('ملف PDF مضغوط') + '&body=' + text;
 }
 
 function openShareModal() { show('shareModal', true); }
@@ -1488,8 +1463,7 @@ async function shareFile(ev) {
     try { await navigator.share({ files: [file], title: name, text: 'ملف PDF مضغوط' }); return; }
     catch (e) { /* cancelled or failed; fall through to modal */ }
   }
-  const hosted = await ensureShareUrl();
-  updateShareModalLinks(name, hosted);
+  updateShareModalLinks(name);
   openShareModal();
 }
 
