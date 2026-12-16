@@ -30,6 +30,7 @@ let pdfProxyTask = null;   // its loading task (owns the worker)
 let pdfProxyKey = null;
 let outUrl = null;
 let outName = '';
+let outBlob = null;
 let pool = null;
 let memUnits = new Map();  // fallback store when IndexedDB quota fails
 let pilotMemo = new Map(); // ckey -> size
@@ -675,6 +676,7 @@ function render() {
       const dl = outUrl || '#';
       if ($('dlLink').getAttribute('href') !== dl) { $('dlLink').setAttribute('href', dl); $('pvLink').setAttribute('href', dl); }
       show('result', true);
+      show('shareBtn', !!navigator.share);
     }
   }
   paintBg();
@@ -697,7 +699,7 @@ function humanError(e) {
 
 function resetOutput() {
   if (outUrl) { try { URL.revokeObjectURL(outUrl); } catch (e) { /* ignore */ } }
-  outUrl = null; outName = '';
+  outUrl = null; outName = ''; outBlob = null;
   if (S) { S.hasOutput = false; S.result = null; }
 }
 async function clearOutput() {
@@ -713,7 +715,7 @@ async function removeSession() {
   running = false;
   destroyPdfProxy();
   if (outUrl) { try { URL.revokeObjectURL(outUrl); } catch (e) { /* ignore */ } }
-  outUrl = null; outName = '';
+  outUrl = null; outName = ''; outBlob = null;
   if (id) {
     try { await store.deleteSession(id); } catch (e) { /* ignore */ }
     try { await store.metaDelete(); } catch (e) { /* ignore */ }
@@ -1043,6 +1045,7 @@ async function finishJob(job, plan, outRes, missed) {
   const blob = new Blob([outRes.bytes], { type: 'application/pdf' });
   resetOutput();
   outUrl = URL.createObjectURL(blob);
+  outBlob = blob;
   outName = result.downloadName;
   S.hasOutput = true;
   S.result = result;
@@ -1414,6 +1417,27 @@ async function pickFile(f) {
 }
 
 // ------------------------------------------------------------------ events
+async function shareFile(ev) {
+  if (ev && ev.preventDefault) ev.preventDefault();
+  if (!S || S.status !== 'done' || !outUrl) return;
+  let blob = outBlob;
+  if (!blob) {
+    try { const r = await fetch(outUrl); blob = await r.blob(); } catch (e) { blob = null; }
+  }
+  if (!blob) return;
+  const name = outName || (S.result && S.result.downloadName) || 'ملف_مضغوط.pdf';
+  const file = new File([blob], name, { type: 'application/pdf' });
+  const canShare = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
+  if (!canShare) {
+    // Fallback: download instead
+    const a = document.createElement('a');
+    a.href = outUrl; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    return;
+  }
+  try { await navigator.share({ files: [file], title: name, text: 'ملف PDF مضغوط' }); }
+  catch (e) { /* user cancelled or error; ignore */ }
+}
+
 function grabFile(kind, ev) {
   ev.preventDefault();
   if (!S || S.status !== 'done' || !outUrl) return;
@@ -1488,6 +1512,7 @@ function bind() {
   $('retrySize').addEventListener('click', () => { formOverride = true; render(); });
   $('dlLink').addEventListener('click', (e) => grabFile('download', e));
   $('pvLink').addEventListener('click', (e) => grabFile('preview', e));
+  $('shareBtn').addEventListener('click', (e) => shareFile(e));
 
   window.addEventListener('beforeunload', (e) => {
     if (S && S.status === 'running') { e.preventDefault(); e.returnValue = ''; }
@@ -1526,6 +1551,7 @@ async function restoreSession() {
     if (blob) {
       if (outUrl) { try { URL.revokeObjectURL(outUrl); } catch (e) { /* ignore */ } }
       outUrl = URL.createObjectURL(blob);
+      outBlob = blob;
       outName = (S.result && S.result.downloadName) || 'ملف_مضغوط.pdf';
       S.hasOutput = true;
     } else {
