@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F7F1E6">
+<title>ضغط PDF — داخل متصفحك، بلا رفع ملفاتك</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238A6647'/%3E%3Cpath d='M10 7h8l5 5v13H10z' fill='%23FFFDF8'/%3E%3Cpath d='M13 18h7M13 21h5' stroke='%238A6647' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#F7F1E6; --surface:#FCF8F0; --text:#2B2620; --muted:#6E6459;
+    --border:#E6DCCB; --primary:#8A6647; --on-primary:#FFFDF8;
+    --caramel:#B08968; --success:#6B7F5B; --error:#A4583C; --track:#EFE6D8;
+    --soft:#FFFCF6; --warnbg:#FBF2E3; --warnborder:#E8D2AD; --input:#FFFDF8;
+    --radius:16px; --shadow:0 10px 30px rgba(43,38,32,.07);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#211C17; --surface:#2A241E; --text:#F2EADF; --muted:#B7AA9A;
+      --border:#3B3229; --primary:#C49A76; --on-primary:#241B13;
+      --caramel:#C49A76; --success:#93A882; --error:#D08A74; --track:#3A2F25;
+      --soft:#2F2822; --warnbg:#33291E; --warnborder:#54432F; --input:#2F2822;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
+    font-size:17px; line-height:1.7;
+    min-height:100vh; display:flex; flex-direction:column;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{width:100%; max-width:760px; margin:0 auto; padding:0 20px}
+  header{padding:20px 0}
+  .top{display:flex; align-items:center; justify-content:space-between; gap:12px}
+  .brand{font-size:20px; font-weight:700; margin:0}
+  .tag{font-size:13px; color:var(--muted)}
+  main{flex:1; padding:8px 0 40px}
+  h1{font-size:clamp(26px,5vw,40px); line-height:1.35; text-align:center; margin:8px 0 12px}
+  .lede{text-align:center; color:var(--muted); margin:0 auto 28px; max-width:560px}
+  .hide{display:none !important}
+
+  .drop{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:6px; min-height:190px; padding:24px; text-align:center;
+    background:var(--surface); border:1.5px dashed var(--caramel); border-radius:var(--radius);
+    cursor:pointer; transition:transform .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  .drop:hover{transform:translateY(-3px); box-shadow:var(--shadow); background:var(--soft)}
+  .drop.over{transform:scale(1.01); background:var(--warnbg); border-color:var(--primary)}
+  .drop.busy{opacity:.65; pointer-events:none}
+  .drop svg{width:34px; height:34px; stroke:var(--primary)}
+  .drop strong{font-size:19px}
+  .drop span{color:var(--muted); font-size:15px}
+  .drop small{color:var(--muted); font-size:12.5px}
+  .privacy{display:flex; align-items:center; justify-content:center; gap:7px; text-align:center; color:var(--muted); font-size:13px; margin:12px 0 0}
+  .privacy svg{width:15px; height:15px; stroke:var(--success); flex:none}
+
+  .banner{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px 18px; margin:0 0 18px; box-shadow:var(--shadow);
+  }
+  .banner p{margin:0 0 10px; font-weight:600; font-size:15.5px}
+  .bgbar{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:12px 16px; margin:0 0 16px; position:sticky; top:8px; z-index:5; box-shadow:var(--shadow);
+  }
+  .bgrow{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; font-size:14.5px; font-weight:600}
+
+  .card{
+    margin-top:22px; background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:22px;
+  }
+  .card.show{display:block; animation:rise .25s ease}
+  @keyframes rise{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+  .file{display:flex; align-items:center; justify-content:space-between; gap:12px}
+  .file .meta{display:flex; align-items:center; gap:10px; min-width:0}
+  .file .name{font-weight:600; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .file .sub{font-size:12.5px; color:var(--muted)}
+  .x{border:0; background:none; color:var(--muted); font-size:22px; cursor:pointer; min-width:44px; min-height:44px; border-radius:10px; line-height:1}
+  .x:hover{background:var(--track); color:var(--text)}
+  hr{border:0; border-top:1px solid var(--border); margin:18px 0}
+  h2{font-size:18px; margin:0 0 10px; line-height:1.5}
+  .row{display:flex; gap:10px; flex-wrap:wrap}
+  .btn{
+    font:inherit; font-size:15px; font-weight:600; cursor:pointer;
+    border-radius:12px; padding:11px 20px; min-height:48px;
+    border:1px solid transparent; transition:transform .12s ease, background .15s ease, box-shadow .15s ease, opacity .15s ease;
+    display:inline-flex; align-items:center; justify-content:center; text-align:center; text-decoration:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--primary); color:var(--on-primary)}
+  .btn.primary:hover{background:#7A593D; box-shadow:0 6px 16px rgba(138,102,71,.25)}
+  .btn.secondary{background:transparent; color:var(--text); border-color:var(--border)}
+  .btn.secondary:hover{background:var(--track)}
+  .btn.chip{padding:8px 16px; min-height:44px; font-size:14px}
+  .btn.wide{width:100%; margin-top:14px; font-size:17px; min-height:54px}
+  .btn:focus-visible, .drop:focus-within, input:focus-visible, select:focus-visible{outline:2px solid var(--caramel); outline-offset:2px}
+  .btn:disabled{opacity:.45; cursor:not-allowed; box-shadow:none; transform:none}
+  .btn.primary:disabled:hover{background:var(--primary)}
+
+  .hint{font-size:13px; color:var(--muted); margin:8px 0 0}
+  .note{font-size:14px; color:var(--muted); margin:8px 0 0; line-height:1.65}
+  .note.warn{color:var(--error)}
+
+  .size{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:6px}
+  input[type=number]{
+    font:inherit; width:118px; padding:10px 12px; border-radius:12px; min-height:48px;
+    border:1px solid var(--border); background:var(--input); color:var(--text); text-align:center;
+  }
+  input[type=number]:focus{outline:2px solid var(--caramel); outline-offset:1px}
+
+  .subblock{margin-top:18px}
+  .field{display:flex; flex-direction:column; gap:6px; margin-top:14px}
+  .field label{font-size:14px; font-weight:600}
+  .field .ex{font-weight:400; color:var(--muted); font-size:12.5px}
+  input[type=text], select{
+    font:inherit; width:100%; padding:10px 12px; border-radius:12px;
+    border:1px solid var(--border); background:var(--input); color:var(--text); min-height:48px;
+  }
+  input[type=text]::placeholder{color:var(--muted); opacity:.8; font-size:13.5px}
+  input[type=text]:focus, select:focus{outline:2px solid var(--caramel); outline-offset:1px}
+  .field2{display:flex; gap:10px; align-items:flex-end}
+  .field2 .field{flex:1; min-width:0}
+  .field2 .field.narrow{flex:0 0 100px}
+  .check{display:flex; align-items:center; gap:10px; margin-top:16px; font-size:15px; cursor:pointer; min-height:48px}
+  .check input{width:20px; height:20px; accent-color:var(--primary); cursor:pointer}
+  input[type=range]{width:100%; accent-color:var(--primary); height:36px; cursor:pointer}
+  .rangeends{display:flex; justify-content:space-between; font-size:12.5px; color:var(--muted); margin-top:-4px}
+
+  .progress{margin-top:0}
+  .prow{display:flex; align-items:baseline; justify-content:space-between; gap:12px}
+  .prow .label{font-size:15px; font-weight:600}
+  .prow .pct{font-size:32px; font-weight:700; line-height:1}
+  .prow .pct.small{font-size:24px}
+  .track{height:12px; background:var(--track); border-radius:999px; overflow:hidden; margin:10px 0 8px}
+  .track.thin{height:8px; margin:0}
+  .bar{height:100%; width:0%; background:var(--primary); border-radius:999px; transition:width .35s ease}
+  .detail{margin:6px 0 2px; font-size:15.5px; font-weight:600}
+  .pfoot{margin:0; font-size:13px; color:var(--muted)}
+  .actions{margin-top:14px}
+
+  .box{border:1px solid var(--border); background:var(--soft); border-radius:12px; padding:16px 18px; margin-top:18px}
+  .box.warnbox{background:var(--warnbg); border-color:var(--warnborder)}
+  .boxtext{margin:0 0 12px; font-size:15px; line-height:1.7}
+
+  .result{margin-top:18px; border-top:1px solid var(--border); padding-top:18px}
+  .result .big{font-size:25px; font-weight:700; margin:0 0 4px; line-height:1.5}
+  .result .ok{color:var(--success); font-weight:600; font-size:14.5px; margin:0}
+
+  footer{border-top:1px solid var(--border); padding:22px 0; text-align:center}
+  footer .dev{font-size:14.5px; font-weight:600; margin:0}
+  footer .contact{font-size:13px; color:var(--muted); margin:8px 0 0; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px}
+  footer .wa{display:inline-flex; align-items:center; gap:7px; min-height:40px; padding:6px 14px; border:1px solid var(--border); border-radius:999px; background:var(--soft); color:var(--text); font-size:14px; font-weight:700; text-decoration:none; letter-spacing:.2px; transition:background .2s, border-color .2s, transform .2s}
+  footer .wa:hover{background:var(--surface); border-color:var(--primary); transform:translateY(-1px)}
+  footer .wa:focus-visible{outline:2px solid var(--primary); outline-offset:2px}
+  footer .wa svg{width:18px; height:18px; fill:#25D366; flex:none}
+
+  @media (max-width:520px){
+    body{font-size:16px}
+    .wrap{padding:0 16px}
+    .card{padding:16px}
+    .btn{padding:11px 16px}
+    .btn.chip{min-height:48px}
+    .row .btn{flex:1 1 auto}
+    .field2{flex-direction:column; align-items:stretch}
+    .field2 .field.narrow{flex:1 1 auto}
+    .tag{display:none}
+    .file .name{font-size:14px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important; animation:none !important}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap top">
+    <p class="brand">ضغط PDF</p>
+    <span class="tag">سريع · دقيق · يعمل داخل متصفحك</span>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <h1>اضغط ملف PDF بسرعة، وبلا فقدان الوضوح</h1>
+    <p class="lede">اختر الملف، اكتب الحجم الذي تريده، ثم اضغط. نضغط الصور والنص بعناية، ونخبرك بكل خطوة.</p>
+
+    <div class="banner hide" id="resumeBanner" role="status">
+      <p id="resumeText"></p>
+      <div class="row">
+        <button class="btn primary" id="resumeBtn" type="button">أكمل</button>
+        <button class="btn secondary hide" id="resumeBtn2" type="button">ابدأ من جديد</button>
+      </div>
+    </div>
+
+    <div class="bgbar hide" id="bgbar">
+      <div class="bgrow">
+        <span id="bgbarText">العملية مستمرة في الخلفية</span>
+        <button class="btn secondary chip" id="bgShow" type="button">اعرض التقدم</button>
+      </div>
+      <div class="track thin"><div class="bar" id="bgbarBar"></div></div>
+    </div>
+
+    <label class="drop" id="drop" for="file">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+      </svg>
+      <strong>اسحب ملف PDF إلى هنا</strong>
+      <span>أو اختر ملفاً من جهازك</span>
+      <small>حتى 500 ميجا · PDF فقط</small>
+      <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+    </label>
+    <p class="privacy">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      <span>ملفك لا يُرفع إلى أي خادم. كل شيء يجري داخل متصفحك.</span>
+    </p>
+    <p class="note warn hide" id="dropError" role="alert"></p>
+
+    <section class="card" id="card">
+      <div class="file" id="fileRow">
+        <div class="meta">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A6647" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>
+          </svg>
+          <div style="min-width:0">
+            <div class="name" id="fname">ملفك.pdf</div>
+            <div class="sub" id="fmeta">—</div>
+          </div>
+        </div>
+        <button class="x" id="remove" type="button" aria-label="إزالة الملف">×</button>
+      </div>
+
+      <div id="formBox" class="hide">
+        <hr>
+        <h2 id="qTitle">هل يحتوي ملفك على صور أو رسومات ملوّنة؟</h2>
+        <div class="row" id="answers">
+          <button class="btn secondary" type="button" data-img="yes" aria-pressed="false">نعم، فيه صور</button>
+          <button class="btn secondary" type="button" data-img="no" aria-pressed="false">لا، نص فقط</button>
+        </div>
+        <p class="hint" id="answerHint">اختر «نعم» لنحافظ على دقة الصور، أو «لا» لضغط أقوى للنصوص.</p>
+        <p class="note hide" id="autoNote"></p>
+
+        <hr>
+        <div class="row">
+          <button class="btn secondary" id="editToggle" type="button" aria-expanded="false">خيارات التحرير قبل الضغط ▾</button>
+        </div>
+        <div id="editPanel" class="hide">
+          <div class="field">
+            <label for="excludePages">حذف صفحات <span class="ex">(مثال: 3، 7-10)</span></label>
+            <input type="text" id="excludePages" inputmode="numeric" placeholder="اتركه فارغاً للإبقاء على كل الصفحات" autocomplete="off">
+          </div>
+          <div class="field2">
+            <div class="field">
+              <label for="rotatePages">تدوير صفحات <span class="ex">(مثال: 2، 5-7)</span></label>
+              <input type="text" id="rotatePages" inputmode="numeric" placeholder="اتركه فارغاً" autocomplete="off">
+            </div>
+            <div class="field narrow">
+              <label for="rotateDeg">الزاوية</label>
+              <select id="rotateDeg">
+                <option value="90">90°</option>
+                <option value="180">180°</option>
+                <option value="270">270°</option>
+              </select>
+            </div>
+          </div>
+          <label class="check"><input type="checkbox" id="cropBox"> <span>قص الهوامش البيضاء الواسعة</span></label>
+          <div class="field" id="qualityRow">
+            <label for="quality">جودة الصور: <strong id="qualityLabel">أصغر حجم</strong></label>
+            <input type="range" id="quality" min="0" max="3" step="1" value="3">
+            <div class="rangeends"><span>أعلى دقة</span><span>أصغر حجم</span></div>
+          </div>
+          <p class="note hide" id="editNote"></p>
+        </div>
+
+        <hr>
+        <h2>الحجم المطلوب</h2>
+        <div class="size">
+          <input type="number" id="target" value="100" min="1" step="any" inputmode="decimal" aria-label="الحجم المطلوب بالميجا">
+          <span>ميجا</span>
+          <div class="row">
+            <button class="btn secondary chip" type="button" data-size="25">25</button>
+            <button class="btn secondary chip" type="button" data-size="50">50</button>
+            <button class="btn secondary chip" type="button" data-size="100">100</button>
+            <button class="btn secondary chip" type="button" data-size="200">200</button>
+          </div>
+        </div>
+        <p class="note warn hide" id="targetNote" role="alert"></p>
+        <p class="hint hide" id="estimateNote"></p>
+        <button class="btn primary wide" id="go" type="button" disabled>اضغط الآن</button>
+        <p class="note warn hide" id="formError" role="alert"></p>
+      </div>
+
+      <div id="progressBox" class="hide">
+        <div class="progress">
+          <div class="prow">
+            <span class="label" id="stage">جاري الضغط</span>
+            <span class="pct" id="pct">0%</span>
+          </div>
+          <div class="track" id="barWrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar" id="bar"></div></div>
+          <p class="detail" id="detail" aria-live="polite"></p>
+          <p class="pfoot" id="pmeta"></p>
+          <p class="hint hide" id="runHint"></p>
+          <div class="row actions" id="runActions">
+            <button class="btn secondary" id="cancelBtn" type="button">إلغاء</button>
+            <button class="btn secondary" id="bgBtn" type="button">تابع في الخلفية</button>
+          </div>
+        </div>
+
+        <div class="box hide" id="pausedBox">
+          <p class="boxtext" id="pausedText"></p>
+          <div class="row">
+            <button class="btn primary" id="resumePausedBtn" type="button">أكمل من حيث توقفت</button>
+            <button class="btn secondary" id="pausedRemove" type="button">إلغاء العملية</button>
+          </div>
+        </div>
+
+        <div class="box warnbox hide" id="unreachBox">
+          <p class="boxtext" id="unreachText"></p>
+          <div class="row">
+            <button class="btn primary" id="btnAcceptMin" type="button">ثبّت هذا الحد</button>
+            <button class="btn secondary" id="btnAllowLower" type="button">اسمح بجودة أقل</button>
+            <button class="btn secondary" id="btnChangeTarget" type="button">غيّر الهدف</button>
+          </div>
+        </div>
+
+        <div class="box warnbox hide" id="consentBox">
+          <p class="boxtext" id="consentText"></p>
+          <div class="row">
+            <button class="btn primary" id="btnConsent" type="button">تابع بإعادة البناء كصور</button>
+            <button class="btn secondary" id="btnConsentChange" type="button">غيّر الهدف</button>
+          </div>
+        </div>
+
+        <div class="box warnbox hide" id="errorBox">
+          <p class="boxtext" id="errorText"></p>
+          <div class="row">
+            <button class="btn primary" id="btnRetryNew" type="button">ابدأ من جديد</button>
+          </div>
+        </div>
+
+        <div class="result hide" id="result">
+          <p class="big" id="resBig"></p>
+          <p class="ok" id="resOk"></p>
+          <p class="note hide" id="resNote"></p>
+          <p class="hint" id="resName"></p>
+          <a class="btn primary wide" id="dlLink" href="#" role="button">تنزيل الملف</a>
+          <div class="row" style="margin-top:10px">
+            <a class="btn secondary" id="pvLink" href="#" target="_blank" rel="noopener" role="button">معاينة</a>
+            <button class="btn secondary" id="retrySize" type="button">جرّب حجماً آخر</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="dev">تطوير: أسامة بن عمر السروجي</p>
+    <p class="contact"><span>للتواصل عبر واتساب:</span><a class="wa" href="https://wa.me/966542562572?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D9%88%D8%B1%D8%AD%D9%85%D8%A9%20%D8%A7%D9%84%D9%84%D9%87%20%D9%88%D8%A8%D8%B1%D9%83%D8%A7%D8%AA%D9%87%0A%D8%A3%D8%B3%D8%AA%D8%A7%D8%B0%20%D8%A3%D8%B3%D8%A7%D9%85%D8%A9%3A%20" target="_blank" rel="noopener" aria-label="تواصل مع الأستاذ أسامة عبر واتساب على الرقم +966 54 256 2572"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.71.306 1.263.489 1.694.625.712.227 1.36.195 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg><bdi dir="ltr">+966 54 256 2572</bdi></a></p>
+  </div>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+<noscript><p style="text-align:center">تحتاج هذه الصفحة إلى JavaScript لتعمل داخل متصفحك.</p></noscript>
+</body>
+</html>
