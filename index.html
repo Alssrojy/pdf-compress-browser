@@ -285,24 +285,6 @@
           <button class="btn secondary" id="editToggle" type="button" aria-expanded="false">خيارات التحرير قبل الضغط ▾</button>
         </div>
         <div id="editPanel" class="hide">
-          <div class="field">
-            <label for="excludePages">حذف صفحات <span class="ex">(مثال: 3، 7-10)</span></label>
-            <input type="text" id="excludePages" inputmode="numeric" placeholder="اتركه فارغاً للإبقاء على كل الصفحات" autocomplete="off">
-          </div>
-          <div class="field2">
-            <div class="field">
-              <label for="rotatePages">تدوير صفحات <span class="ex">(مثال: 2، 5-7)</span></label>
-              <input type="text" id="rotatePages" inputmode="numeric" placeholder="اتركه فارغاً" autocomplete="off">
-            </div>
-            <div class="field narrow">
-              <label for="rotateDeg">الزاوية</label>
-              <select id="rotateDeg">
-                <option value="90">90°</option>
-                <option value="180">180°</option>
-                <option value="270">270°</option>
-              </select>
-            </div>
-          </div>
           <label class="check"><input type="checkbox" id="cropBox"> <span>قص الهوامش البيضاء الواسعة</span></label>
           <div class="field" id="qualityRow">
             <label for="quality">جودة الصور: <strong id="qualityLabel">أصغر حجم</strong></label>
@@ -358,7 +340,6 @@
           <p class="boxtext" id="unreachText"></p>
           <div class="row">
             <button class="btn primary" id="btnAcceptMin" type="button">ثبّت هذا الحد</button>
-            <button class="btn secondary" id="btnAllowLower" type="button">اسمح بجودة أقل</button>
             <button class="btn secondary" id="btnChangeTarget" type="button">غيّر الهدف</button>
           </div>
         </div>
@@ -374,7 +355,8 @@
         <div class="box warnbox hide" id="errorBox">
           <p class="boxtext" id="errorText"></p>
           <div class="row">
-            <button class="btn primary" id="btnRetryNew" type="button">ابدأ من جديد</button>
+            <button class="btn primary" id="btnRetrySame" type="button">حاول مرة أخرى</button>
+            <button class="btn secondary" id="btnRetryNew" type="button">ابدأ من جديد</button>
           </div>
         </div>
 

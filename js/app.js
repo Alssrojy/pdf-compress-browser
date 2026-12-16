@@ -511,10 +511,6 @@ function fillForm() {
   formAnswer = (S.answer === 'yes' || S.answer === 'no') ? S.answer : null;
   paintAnswer();
   const ed = S.edits || {};
-  $('excludePages').value = (ed.exclude || []).map((i) => i + 1).join('، ');
-  const rotKeys = Object.keys(ed.rotate || {}).map(Number).sort((a, b) => a - b);
-  $('rotatePages').value = rotKeys.map((i) => i + 1).join('، ');
-  $('rotateDeg').value = rotKeys.length ? String(ed.rotate[String(rotKeys[0])]) : '90';
   $('cropBox').checked = !!ed.crop;
   $('quality').value = String(S.qualityLevel != null ? Math.max(0, Math.min(3, S.qualityLevel)) : 3);
   const defTarget = S.size ? (S.size * 0.75) / 1048576 : 100;
@@ -541,23 +537,10 @@ function updateForm() {
   show('targetNote', !!(err || soft));
 
   const total = S.pagesTotal || 0;
-  const ex = parsePages($('excludePages').value, total);
-  const rot = parsePages($('rotatePages').value, total);
   let en = '';
-  if (ex.bad) en = 'حذف الصفحات: ' + ex.bad;
-  else if (rot.bad) en = 'التدوير: ' + rot.bad;
-  else {
-    const bits = [];
-    if (ex.list.length) {
-      const approx = S.size * ex.list.length / Math.max(1, total);
-      bits.push('سيُحذف ' + ex.list.length + ' صفحة (نحو ' + fmtMB(approx) + ' ميجا).');
-    }
-    if (rot.list.length) bits.push('ستُدار ' + rot.list.length + ' صفحة بزاوية ' + $('rotateDeg').value + '°.');
-    if ($('cropBox').checked) bits.push('ستُقص الهوامش البيضاء الواسعة.');
-    en = bits.join(' ');
-  }
+  if ($('cropBox').checked) en = 'ستُقص الهوامش البيضاء الواسعة.';
   $('editNote').textContent = en;
-  $('editNote').classList.toggle('warn', !!(ex.bad || rot.bad));
+  $('editNote').classList.toggle('warn', false);
   show('editNote', !!en);
 
   $('qualityLabel').textContent = QUALITY_LABELS[Number($('quality').value) || 0];
@@ -650,7 +633,7 @@ function render() {
       $('unreachText').textContent = (S.job && S.job.answer === 'no')
         ? ('أقل حجم ممكن بعد إعادة بناء الصفحات كصور هو ' + fmtMB(S.minSize || 0) + ' ميجا. اختر: تثبيت هذا الحد، أو تغيير الهدف.')
         : ('أقل حجم ممكن مع الحفاظ على كامل الجودة هو ' + fmtMB(S.minSize || 0) + ' ميجا. اختر: تثبيت هذا الحد، أو السماح بجودة أقل.');
-      show('btnAllowLower', !!S.allowLowerAvail);
+      show('btnAllowLower', false);
       show('unreachBox', true);
     } else if (st === 'needs_consent') {
       $('consentText').textContent = 'النص بعد التنظيف والضغط البنيوي ' + fmtMB(S.consentSize || 0) + ' ميجا، وهو أكبر من هدفك. لبلوغ الهدف نعيد بناء الصفحات كصور عند 200 نقطة/بوصة بجودة 75. سيصبح النص غير قابل للبحث.';
@@ -1293,16 +1276,10 @@ async function beginFresh() {
   const total = S.pagesTotal || 0;
   const raw = $('target').value.trim();
   const v = raw === '' ? NaN : Number(raw);
-  const ex = parsePages($('excludePages').value, total);
-  const rot = parsePages($('rotatePages').value, total);
-  if (ex.bad || rot.bad || !formAnswer || !isFinite(v) || v <= 0 || v * 1048576 >= S.size) { updateForm(); return; }
+  if (!formAnswer || !isFinite(v) || v <= 0 || v * 1048576 >= S.size) { updateForm(); return; }
   const eff = [];
-  const exSet = new Set(ex.list);
-  for (let i = 0; i < total; i++) if (!exSet.has(i)) eff.push(i);
-  if (!eff.length) { formError = 'لا توجد صفحات متبقية بعد الحذف.'; updateForm(); return; }
-  const rotMap = {};
-  rot.list.forEach((p) => { rotMap[String(p)] = Number($('rotateDeg').value); });
-  const edits = { exclude: ex.list, rotate: rotMap, crop: $('cropBox').checked };
+  for (let i = 0; i < total; i++) eff.push(i);
+  const edits = { exclude: [], rotate: {}, crop: $('cropBox').checked };
   const ql = Math.max(0, Math.min(3, Number($('quality').value) || 0));
   formError = '';
   await clearOutput();
@@ -1533,11 +1510,12 @@ function bind() {
   $('pausedRemove').addEventListener('click', removeSession);
 
   $('btnAcceptMin').addEventListener('click', () => { continueFromPrompt('accept_min'); });
-  $('btnAllowLower').addEventListener('click', () => { continueFromPrompt('allow_lower'); });
   $('btnChangeTarget').addEventListener('click', () => { formOverride = true; render(); });
   $('btnConsent').addEventListener('click', () => { continueFromPrompt('rebuild_consent'); });
   $('btnConsentChange').addEventListener('click', () => { formOverride = true; render(); });
   $('btnRetryNew').addEventListener('click', removeSession);
+  const btnRetrySame = $('btnRetrySame');
+  if (btnRetrySame) btnRetrySame.addEventListener('click', () => { formOverride = true; formRenderKey = null; render(); });
   $('retrySize').addEventListener('click', () => { formOverride = true; render(); });
   $('dlLink').addEventListener('click', (e) => grabFile('download', e));
   $('pvLink').addEventListener('click', (e) => grabFile('preview', e));
