@@ -1027,6 +1027,17 @@ async function finalizePlan(job, plan, runRes) {
 async function finishJob(job, plan, outRes, missed) {
   const elapsed = elapsedSec();
   stopSegment(job);
+  if (outRes.size >= S.size) {
+    stopSegment(job);
+    S.status = 'failed';
+    S.error = 'الملف مضغوط أصلاً (أو لا يمكن تقليل حجمه دون الإضرار بالجودة).';
+    background = false;
+    if (pool) pool.clear();
+    destroyPdfProxy();
+    persist(true);
+    render();
+    return;
+  }
   const result = buildResult(job, plan, outRes.size, outRes.pages, elapsed, missed, outRes.stats);
   const blob = new Blob([outRes.bytes], { type: 'application/pdf' });
   resetOutput();
