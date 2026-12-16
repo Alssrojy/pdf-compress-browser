@@ -1432,12 +1432,20 @@ function updateShareModalLinks(name) {
     tg.href = 'https://t.me/share/url?text=' + text;
     tg.onclick = (e) => {
       e.preventDefault();
+      // On desktop Telegram cannot receive a file via link, so download it first.
+      try {
+        const a = document.createElement('a');
+        a.href = outUrl;
+        a.download = outName || (S.result && S.result.downloadName) || 'ملف_مضغوط.pdf';
+        document.body.appendChild(a); a.click(); a.remove();
+      } catch (err) { /* ignore */ }
       const appUrl = 'tg://msg_url?text=' + text;
       const webUrl = 'https://t.me/share/url?text=' + text;
-      try { window.location.href = appUrl; } catch (err) { window.open(webUrl, '_blank', 'noopener'); return; }
+      setTimeout(() => { try { window.location.href = appUrl; } catch (err) { window.open(webUrl, '_blank', 'noopener'); } }, 300);
       setTimeout(() => {
         if (document.visibilityState === 'visible') window.open(webUrl, '_blank', 'noopener');
-      }, 700);
+      }, 1000);
+      setTimeout(() => { alert('تم تحميل الملف. أرفقه في تيليجرام من نافذة المحادثة (إرفاق ملف).'); }, 600);
     };
   }
   if (tw) tw.href = 'https://twitter.com/intent/tweet?text=' + text;
