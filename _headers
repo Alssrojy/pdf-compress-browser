@@ -1,0 +1,25 @@
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-1DrUHr6VsWxalQsDuhL/Y1IHSCIfipElD/NclfSDOAg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+/js/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/vendor/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=604800
+
+/fonts/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=604800
+
+/*.png
+  Cache-Control: public, max-age=604800, stale-while-revalidate=604800
+
+/*.webp
+  Cache-Control: public, max-age=604800, stale-while-revalidate=604800
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: public, max-age=86400

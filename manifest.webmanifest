@@ -1,0 +1,16 @@
+{
+  "name": "السَّروجي رفيقك الذكي في ضغط ملفاتك",
+  "short_name": "السَّروجي",
+  "description": "ضغط ملفات PDF داخل متصفحك، بلا رفعها إلى أي خادم. يحافظ على جودة الصور ويقلل الحجم بدقّة.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F7F1E6",
+  "theme_color": "#F7F1E6",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

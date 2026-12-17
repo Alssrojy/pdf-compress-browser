@@ -1,11 +1,23 @@
 // UI controller + job orchestration. All work happens on this device:
 // Web Workers run the PDF engine, the browser renders pages with pdf.js,
 // and IndexedDB keeps a copy so a cancelled/interrupted job can resume.
-import * as pdfjsLib from '../vendor/pdfjs/pdf.min.mjs';
-import * as core from './core.js';
 import * as store from './store.js';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
+// Heavy PDF libraries load only when a file is picked or a job starts.
+let pdfjsLib = null;
+let core = null;
+async function loadPdfjs() {
+  if (!pdfjsLib) {
+    const p = await import('../vendor/pdfjs/pdf.min.mjs');
+    p.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
+    pdfjsLib = p;
+  }
+  return pdfjsLib;
+}
+async function loadCore() {
+  if (!core) core = await import('./core.js');
+  return core;
+}
 const PDFJS_BASE = new URL('../vendor/pdfjs/', import.meta.url).href;
 const PDFJS_OPTS = {
   cMapUrl: PDFJS_BASE + 'cmaps/',
@@ -244,7 +256,8 @@ async function ensurePdfProxy() {
   if (pdfProxy && pdfProxyKey === S.id) return pdfProxy;
   destroyPdfProxy();
   const buf = await getSourceBuffer();
-  const task = pdfjsLib.getDocument(Object.assign({ data: new Uint8Array(buf) }, PDFJS_OPTS));
+  const pj = await loadPdfjs();
+  const task = pj.getDocument(Object.assign({ data: new Uint8Array(buf) }, PDFJS_OPTS));
   pdfProxyTask = task;
   pdfProxy = await task.promise;
   pdfProxyKey = S.id;
@@ -349,7 +362,8 @@ async function verifyOutput(outBytes, expectedPages) {
   let doc = null, task = null;
   try {
     const copy = outBytes.slice();
-    task = pdfjsLib.getDocument(Object.assign({ data: copy }, PDFJS_OPTS));
+    const pj = await loadPdfjs();
+    task = pj.getDocument(Object.assign({ data: copy }, PDFJS_OPTS));
     doc = await task.promise;
     if (doc.numPages !== expectedPages) return { ok: false, error: 'عدد الصفحات في الناتج غير مطابق' };
     const list = expectedPages > 0 ? Array.from(new Set([1, expectedPages])) : [];
@@ -632,7 +646,7 @@ function render() {
     } else if (st === 'unreachable') {
       $('unreachText').textContent = (S.job && S.job.answer === 'no')
         ? ('أقل حجم ممكن بعد إعادة بناء الصفحات كصور هو ' + fmtMB(S.minSize || 0) + ' ميجا. اختر: تثبيت هذا الحد، أو تغيير الهدف.')
-        : ('أقل حجم ممكن مع الحفاظ على كامل الجودة هو ' + fmtMB(S.minSize || 0) + ' ميجا. اختر: تثبيت هذا الحد، أو السماح بجودة أقل.');
+        : ('أقل حجم ممكن مع الحفاظ على كامل الجودة هو ' + fmtMB(S.minSize || 0) + ' ميجا. اختر: تثبيت هذا الحد، أو تغيير الهدف.');
       show('btnAllowLower', false);
       show('unreachBox', true);
     } else if (st === 'needs_consent') {
@@ -1245,6 +1259,7 @@ async function startJobRun() {
     render();
     return;
   }
+  await loadCore();
   running = true;
   cancelRequested = false;
   background = false;
@@ -1498,10 +1513,8 @@ function bind() {
   document.querySelectorAll('[data-size]').forEach((b) => {
     b.addEventListener('click', () => { $('target').value = b.dataset.size; updateForm(); });
   });
-  ['target', 'excludePages', 'rotatePages'].forEach((id) => {
-    $(id).addEventListener('input', updateForm);
-  });
-  ['rotateDeg', 'cropBox', 'quality'].forEach((id) => {
+  $('target').addEventListener('input', updateForm);
+  ['cropBox', 'quality'].forEach((id) => {
     $(id).addEventListener('input', updateForm);
     $(id).addEventListener('change', updateForm);
   });

@@ -24,8 +24,9 @@
 <meta name="twitter:description" content="ضغط ملفات PDF داخل متصفحك، بلا رفعها إلى أي خادم. يحافظ على جودة الصور ويقلل الحجم بدقّة.">
 <meta name="twitter:image" content="https://pdf.alssrojy.com/og-image.png">
 <title>السَّروجي رفيقك الذكي في ضغط ملفاتك</title>
-<link rel="icon" href="logo.png">
-<link rel="apple-touch-icon" href="logo.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
   :root{
     --bg:#F7F1E6; --surface:#FCF8F0; --text:#2B2620; --muted:#6E6459;
@@ -215,7 +216,7 @@
 
 <header>
   <div class="wrap top">
-    <p class="brand"><img src="logo.png" alt="السَّروجي" height="40" style="vertical-align:middle;border-radius:8px;margin-inline-end:8px;width:auto;max-width:120px">السَّروجي</p>
+    <p class="brand"><picture><source srcset="logo-header.webp" type="image/webp"><img src="logo-header.png" alt="السَّروجي" width="60" height="40" style="vertical-align:middle;border-radius:8px;margin-inline-end:8px;display:inline-block"></picture>السَّروجي</p>
     <span class="tag">رفيقك الذكي في ضغط ملفاتك</span>
   </div>
 </header>
@@ -405,7 +406,7 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/app.min.js"></script>
 <noscript><p style="text-align:center">تحتاج هذه الصفحة إلى JavaScript لتعمل داخل متصفحك.</p></noscript>
 </body>
 </html>
